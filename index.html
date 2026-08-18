@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⛔SE PUEDE TODO XXX⛔</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+<style>
+  body { margin:0; font-family:'Segoe UI',sans-serif; background-color:#121317; color:#fff; position:relative; height:100vh; overflow:hidden; }
+  header { position:relative; z-index:10; background-color:#1e2329; padding:10px; display:flex; align-items:center; box-shadow:0 2px 5px rgba(0,0,0,0.5); border-bottom:1px solid #2b333c; }
+  header img { width:44px; height:44px; border-radius:50%; margin-right:10px; border: 2px solid #444; }
+  .group-name { font-weight:bold; font-size:16px; white-space:nowrap; overflow:visible; text-overflow:clip; width:auto; max-width:none; display:block; }
+  .members-info { font-size:11px; color:#ccc; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+  /* --- PORTADA SIN DIFUMINADO --- */
+  #lockCover { position:fixed; top:0; left:0; width:100%; height:100%; background:url('https://imagizer.imageshack.com/img922/6641/p6Zpnp.jpg') center/cover no-repeat; z-index:1; opacity:0.8; transition:opacity 1s ease; }
+  #lockScreen { position:relative; z-index:2; height:calc(100vh - 64px); display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:20px; background:rgba(0,0,0,0.4); }
+
+  /* Candados con animación de latido */
+  .lock-wrapper { display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px; white-space:nowrap; }
+  .lock-icon { width:24px; height:24px; display:inline-block; }
+  .lock-icon svg { width:100%; height:100%; fill:#ffcc00; }
+
+  .lock-text { color:#ffff00; font-weight:bold; font-size:18px; text-shadow:0 0 10px rgba(0,0,0,0.8); letter-spacing:1px; display:inline-block; }
+
+  /* Animación de latido del candado */
+  #lockedMsg i { margin-left:6px; animation:lockBeat 1s infinite; color:#ffff00; }
+  @keyframes lockBeat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.3); } }
+
+  /* Instrucciones (CORREGIDO PARA NO CORTARSE) */
+  #instructions { color:#ffff00; font-size:13px; text-shadow:0 0 8px black; margin-bottom:10px; font-weight:bold; display:block; width:100%; box-sizing:border-box; word-break:break-word; padding:0 5px; }
+  @media (max-width: 450px) { #instructions { font-size:11px; } }
+  
+  #counter, #timer { color:#fff; margin-top:5px; font-size:13px; text-align:center; text-shadow:0 0 8px black; }
+
+  /* Botón Compartir con iconos a los lados */
+  .share-btn { background:#00a884; border:none; padding:10px 20px; border-radius:30px; font-size:14px; color:#fff; cursor:pointer; margin-top:8px; display:inline-flex; align-items:center; justify-content:space-between; min-width:200px; box-shadow:0 0 10px rgba(0,168,132,0.7); transition:opacity 1s ease; }
+  .share-btn:hover { background:#007a63; }
+  
+  .join-btn { background:#28a745; color:#fff; font-size:15px; padding:14px 28px; border:none; border-radius:30px; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:1000; display:none; box-shadow:0 0 15px rgba(40,167,69,0.5); white-space:nowrap; cursor:pointer; }
+  .video-btn { background:#ff3d00; color:#fff; font-size:12px; padding:6px 14px; border:none; border-radius:30px; position:fixed; bottom:80px; left:50%; transform:translateX(-50%); z-index:1000; display:none; box-shadow:0 0 10px rgba(255,0,0,0.5); cursor:pointer; opacity:0; transition:opacity 1s ease; animation:bounce 1.5s infinite; }
+  @keyframes bounce { 0%,100%{transform:translate(-50%,0);} 50%{transform:translate(-50%,-6px);} }
+  .video-btn.showing { display:block; opacity:1; }
+  
+  /* --- CHAT --- */
+  .chat-area { display:none; padding:15px; height:calc(100vh - 160px); overflow-y:auto; position:relative; background:#121317; z-index:10; padding-bottom:100px; background-image:radial-gradient(circle at 10% 20%, rgba(0, 168, 132, 0.1) 0%, transparent 50%), radial-gradient(circle at 90% 80%, rgba(84, 210, 255, 0.08) 0%, transparent 40%), repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 10px), repeating-linear-gradient(-45deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 10px); background-blend-mode: overlay; }
+  .user { display:flex; margin-bottom:16px; opacity:0; transition:opacity 0.8s ease, transform 0.5s; transform:translateY(10px); align-items:flex-start; }
+  .avatar { width:40px; height:40px; border-radius:50%; margin-right:10px; background:#444; display:flex; align-items:center; justify-content:center; font-weight:bold; font-size:16px; color:#fff; flex-shrink:0; overflow:hidden; margin-top:2px; }
+  .avatar img { width:100%; height:100%; object-fit:cover; }
+  .bubble-wrapper { display:flex; flex-direction:column; max-width:80%; }
+  .bubble-name { font-size:13px; font-weight:600; margin-bottom:4px; display:block; color:#54d2ff; }
+  .bubble { background-color:#272e36; padding:10px 14px; border-radius:12px; font-size:13px; word-break:break-word; position:relative; box-shadow: 0 2px 6px rgba(0,0,0,0.3); border: 1px solid #323b45; }
+  .bubble img, .bubble .media-container { max-width:100%; border-radius:10px; margin-top:6px; cursor:pointer; transition:filter 0.3s; display:block; width:100%; height:auto; }
+  .bubble img.spoiler { filter:blur(12px); cursor:default; }
+  .media-container { position:relative; overflow:hidden; background:#000; border-radius:10px; }
+  .media-container img { margin-top:0; border-radius:10px; width:100%; height:auto; display:block; }
+  .file-badge-video { position:absolute; top:6px; left:6px; background:rgba(0,0,0,0.6); backdrop-filter:blur(4px); padding:4px 8px; border-radius:6px; font-size:10px; color:#fff; display:flex; flex-direction:column; align-items:flex-start; line-height:1.2; pointer-events:none; z-index:2; font-weight:bold; }
+  .file-size-photo { position:absolute; bottom:8px; left:8px; color:rgba(255,255,255,0.8); font-size:10px; font-weight:bold; z-index:2; pointer-events:none; text-shadow: 0 1px 2px rgba(0,0,0,0.8); }
+  .download-arrow-svg { width:10px; height:10px; display:inline-block; vertical-align:middle; margin-right:3px; }
+  .download-arrow-svg path { fill:#fff; }
+  .play-btn-overlay { position:absolute; top:50%; left:50%; transform:translate(-50%, -50%); width:40px; height:40px; background:rgba(0,0,0,0.5); border-radius:50%; display:flex; align-items:center; justify-content:center; z-index:2; pointer-events:none; }
+  .play-btn-overlay::after { content: ''; display:block; width:0; height:0; border-left:14px solid #fff; border-top:9px solid transparent; border-bottom:9px solid transparent; margin-left:4px; }
+  .bruno-unlock { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,0.5); color:#fff; border:none; padding:4px 10px; border-radius:20px; cursor:pointer; font-size:13px; display:none; white-space:nowrap; z-index:5; }
+  .typing { font-style:italic; color:#ccc; font-size:12px; margin-bottom:5px; }
+  .reactions { display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; }
+  .reaction { background:#303b4a; padding:4px 10px; border-radius:20px; font-size:12px; display:flex; align-items:center; gap:4px; box-shadow: inset 0 0 0 1px #4d5a6b; }
+  .reaction span { color:#ccc; font-size:10px; }
+  #historyMsg { display:none; text-align:center; font-size:14px; color:#d0d0d0; font-weight:bold; position:absolute; top:40%; left:50%; transform:translate(-50%,-50%); z-index:4; background:rgba(0,0,0,0.7); padding:10px 20px; border-radius:8px; white-space:nowrap; width:auto; z-index:20; }
+  .file-comment { display:block; margin-top:6px; color:#d0d0d0; font-size:13px; font-style:italic; }
+  #taskModalOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); display: none; justify-content: center; align-items: center; z-index: 99999; backdrop-filter: blur(4px); font-family: 'Segoe UI', sans-serif; }
+  #taskModalOverlay.show { display: flex; }
+  .task-container { background: #1e2329; border-radius: 16px; padding: 16px; max-width: 340px; width: 100%; box-shadow: 0 8px 25px rgba(0,0,0,0.7); border: 1px solid #2b333c; }
+  .task-title { font-size: 15px; font-weight: 700; color: #ffffff; margin-bottom: 12px; text-align: center; }
+  .task-item { background: #272e36; border: 1px solid #323b45; border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.2s ease; }
+  .task-item:active { transform: scale(0.98); background-color: #2f3841; }
+  .task-status { width: 32px; height: 32px; border-radius: 50%; background-color: #153244; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #54d2ff; font-weight: 600; font-size: 13px; transition: all 0.3s ease; }
+  .task-status.loading { background: transparent; color: transparent; border: 4px solid #323b45; border-top: 4px solid #54d2ff; animation: spin 1.2s linear infinite; }
+  @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+  .task-content { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .task-content h4 { font-size: 13px; font-weight: 600; color: #e8e8e8; margin: 0; }
+  .task-content p { font-size: 11px; color: #8d98a7; line-height: 1.3; margin: 0; }
+  .task-arrow { width: 22px; height: 22px; border-radius: 50%; border: 1px solid #3d4854; display: flex; align-items: center; justify-content: center; color: #5c6f82; font-size: 10px; flex-shrink: 0; }
+  .progress-section { margin: 12px 0 10px 0; }
+  .progress-header { display: flex; justify-content: space-between; font-size: 11px; color: #8d98a7; margin-bottom: 4px; }
+  .progress-track { display: flex; gap: 4px; }
+  .progress-segment { flex: 1; height: 4px; background-color: #2b333c; border-radius: 10px; overflow: hidden; }
+  .progress-segment .fill { height: 100%; width: 0%; background-color: #54d2ff; transition: width 0.3s ease; }
+  .btn-unlock { width: 100%; background-color: #2b333c; color: #6d7b89; border: none; border-radius: 30px; padding: 12px; font-size: 13px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px; cursor: default; user-select: none; letter-spacing: 0.5px; }
+  .btn-unlock i { font-size: 16px; }
+  #langMenuBtn { position: fixed; top: 60px; right: 8px; z-index: 9999; background: #1e2329; border: 1px solid #2b333c; width: 28px; height: 28px; border-radius: 20px; color: #fff; font-size: 12px; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 3px 8px rgba(0,0,0,0.5); transition: 0.3s; }
+  #langMenuBtn:hover { background: #2b333c; transform: scale(1.05); }
+  #langDropdown { display: none; position: fixed; top: 100px; right: 8px; z-index: 9999; background: #1e2329; border: 1px solid #2b333c; border-radius: 12px; padding: 8px; width: 130px; box-shadow: 0 4px 15px rgba(0,0,0,0.6); flex-direction: column; gap: 3px; }
+  #langDropdown.open { display: flex; }
+  .lang-opt { background: transparent; border: none; color: #d0d0d0; padding: 6px 10px; border-radius: 6px; cursor: pointer; text-align: left; font-size: 13px; transition: 0.2s; width: 100%; }
+  .lang-opt:hover { background: #2b333c; color: #fff; }
+  .lang-opt i { margin-right: 6px; width: 18px; text-align: center; color: #54d2ff; }
+</style>
+</head>
+<body oncontextmenu="return false">
+
+<header>
+  <img src="https://imageshack.com/i/pnxFDE3hj" alt="Grupo">
+  <div>
+    <div class="group-name">⛔SE PUEDE TODO XXX⛔</div>
+    <div class="members-info"><span id="membersCount">130,420</span> miembros, <span id="onlineCount">2,600</span> en línea</div>
+  </div>
+</header>
+
+<div id="langMenuBtn" onclick="toggleLangMenu()">🇪🇸</div>
+<div id="langDropdown">
+  <button class="lang-opt" onclick="setLang('es')">🇪🇸 Español</button>
+  <button class="lang-opt" onclick="setLang('en')">🇺🇸 English</button>
+  <button class="lang-opt" onclick="setLang('pt')">🇧🇷 Português</button>
+</div>
+
+<div id="lockCover"></div>
+<div id="lockScreen">
+  <div class="lock-wrapper">
+    <div class="lock-icon">
+      <svg viewBox="0 0 24 24">
+        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+      </svg>
+    </div>
+    <span class="lock-text">CHAT BLOQUEADO</span>
+    <div class="lock-icon">
+      <svg viewBox="0 0 24 24">
+        <path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/>
+      </svg>
+    </div>
+  </div>
+  
+  <div id="instructions">Debes compartir el enlace 4 veces para acceder al grupo</div>
+  <div id="counter">Compartido: <span id="sharedCount">0</span>/4</div>
+  
+  <button id="shareBtn" class="share-btn"><i class="fa fa-share" style="margin-right:6px;"></i> Compartir en Telegram <i class="fab fa-telegram-plane" style="margin-left:6px;"></i></button>
+  <div id="timer">Tiempo restante: <span id="timeLeft">60</span> s</div>
+</div>
+
+<button id="joinBtn" class="join-btn" onclick="window.open('https://t.me/+nWAMP3-wAq5hYmIx','_blank')"><i class="fab fa-telegram-plane"></i> Unirme al grupo</button>
+<button id="videoBtn" class="video-btn" onclick="window.open('https://downyattainprojects.com/k6dgrqyc5g?key=a8ff3a3445842a223c56722310a7ef82','_blank')">😈 Ver Video 🔥</button>
+
+<div class="chat-area" id="chatArea">
+  <div class="user"><img class="avatar" src="https://imagizer.imageshack.com/img923/7258/ZJv90D.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#3f9eff;">Alejandro</span><div class="bubble">100x100 🐣<div class="reactions"><div class="reaction">🔥 <span>15</span></div><div class="reaction">❤️ <span>32</span></div></div></div></div></div>
+  <div class="user"><img class="avatar" src="https://imageshack.com/i/pn889Wqvj"><div class="bubble-wrapper"><span class="bubble-name" style="color:#ed8888;">Zofia</span><div class="bubble">Este grupo está 🔥, no puedo creer lo que vi anoche 😍</div></div></div>
+  <div class="user"><img class="avatar" src="https://imageshack.com/i/poQzsm34j"><div class="bubble-wrapper"><span class="bubble-name" style="color:#cc9df5;">Cami</span><div class="bubble"><div class="media-container"><img src="https://imageshack.com/i/pnETG4bij"><div class="file-badge-video"><div><svg class="download-arrow-svg" viewBox="0 0 24 24"><path d="M12 16L12 4M12 16L7 11M12 16L17 11M4 18H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> 1:00</div><div style="font-weight:normal;">10 MB</div></div><div class="play-btn-overlay"></div></div><span class="file-comment">quien para intercambio</span></div></div></div>
+  <div class="user"><img class="avatar" src="https://imagizer.imageshack.com/img923/5229/TnLZgy.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#ff6b8a;">Isabella</span><div class="bubble"><div class="media-container"><img src="https://imagizer.imageshack.com/img922/5563/HsQ23r.jpg"><div class="file-size-photo">120 KB</div></div><span class="file-comment">mi pack</span></div></div></div>
+  <div class="user"><img class="avatar" src="https://imagizer.imageshack.com/img922/3007/3gJGbU.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#63d67d;">Carolina</span><div class="bubble">¿Quién más está aquí? 😏<div class="reactions"><div class="reaction">👍 <span>8</span></div><div class="reaction">😈 <span>21</span></div></div></div></div></div>
+  <div class="user"><img class="avatar" src="https://imagizer.imageshack.com/img923/8857/3h2Hxt.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#ffb044;">Daniela</span><div class="bubble">¡Este grupo es 🔥!</div></div></div>
+  <div class="user"><img class="avatar" src="https://imagizer.imageshack.com/img924/8462/CyieVu.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#a27aff;">Martina</span><div class="bubble"><div class="media-container"><img src="https://imagizer.imageshack.com/img924/2493/P09XqE.jpg"><div class="file-badge-video"><div><svg class="download-arrow-svg" viewBox="0 0 24 24"><path d="M12 16L12 4M12 16L7 11M12 16L17 11M4 18H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> 1:15</div><div style="font-weight:normal;">7 MB</div></div><div class="play-btn-overlay"></div></div><span class="file-comment">lo que hicimos</span></div></div></div>
+  <div class="user"><img class="avatar" src="https://imagizer.imageshack.com/img924/6550/OsESDl.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#8aafff;">Sofia</span><div class="bubble">¡No puedo creerlo! 😱<div class="reactions"><div class="reaction">🤯 <span>5</span></div></div></div></div></div>
+  
+  <!-- NUEVO AVATAR DE MARCELO -->
+  <div class="user"><img class="avatar" src="https://i.ibb.co/tPh10vDL/E-T-Paul-Alien-wallpaper-Arte-de-collage-Arte-alien-Arte-callejero-urbano.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#d9a05b;">Marcelo</span><div class="bubble">¿Alguien más tiene problemas para compartir el enlace?</div></div></div>
+  
+  <!-- NUEVO AVATAR DE KEVIN -->
+  <div class="user"><img class="avatar" src="https://i.ibb.co/PZbdJZQ2/eef401f5c775ff859e2ebbc82f9c1b98.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#74c0fc;">Kevin</span><div class="bubble">¿Ya pasaron las 4 veces? ¡Quiero ver el contenido!</div></div></div>
+  
+  <div class="user"><img class="avatar" src="https://i.postimg.cc/52L1qBtS/Screenshot-2025-08-20-21-32-57-889-com-facebook-katana.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#ff7c7c;">Mike 💪🏼</span><div class="bubble"><div class="media-container"><img src="https://i.postimg.cc/XYp4ZRRm/ssscreen.jpg"><div class="file-badge-video"><div><svg class="download-arrow-svg" viewBox="0 0 24 24"><path d="M12 16L12 4M12 16L7 11M12 16L17 11M4 18H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> 0:45</div><div style="font-weight:normal;">3 MB</div></div><div class="play-btn-overlay"></div></div><span class="file-comment">quien para intercambio</span></div></div></div>
+  <div class="user"><img class="avatar" src="https://i.postimg.cc/CLZwdTTt/Screenshot-2025-07-29-21-50-16-412-com-google-android-apps-photos.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#5ecaff;">🌐Usuario 00</span><div class="bubble"><div class="media-container"><img src="https://i.postimg.cc/zG65Td5B/single-025-1609061019094327.jpg"><div class="file-size-photo">240 KB</div></div><span class="file-comment">me lo pides??</span></div></div></div>
+  <div class="user"><img class="avatar" src="https://i.postimg.cc/R0JSYkGK/IMG-20250913-141612-888.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#ff80ab;">María💫</span><div class="bubble"><div class="media-container"><img src="https://i.postimg.cc/XYzNQjKn/IMG-20250913-141613-564.jpg"><div class="file-size-photo">180 KB</div></div><span class="file-comment">que opinan</span><div class="reactions"><div class="reaction">❤️ <span>12</span></div></div></div></div></div>
+  <div class="user"><img class="avatar" src="https://i.postimg.cc/Wpw2x6mW/971220647a3053b7927ac5ceef9cd7f9.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#d4a373;">😜Liuver☕</span><div class="bubble"><div class="media-container"><img src="https://i.postimg.cc/QCmh5hxG/antes-de-la-ducha-selfie-desnuda.jpg"><div class="file-badge-video"><div><svg class="download-arrow-svg" viewBox="0 0 24 24"><path d="M12 16L12 4M12 16L7 11M12 16L17 11M4 18H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> 0:55</div><div style="font-weight:normal;">4 MB</div></div><div class="play-btn-overlay"></div></div><span class="file-comment">un adelanto</span></div></div></div>
+  <div class="user"><img class="avatar" src="https://i.postimg.cc/DZVv3xYD/7c8a68c985bd671aa43599c9a7d6d94e.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#7fc9ff;">Acuario 💟</span><div class="bubble"><div class="media-container"><img src="https://i.postimg.cc/PxmtX1gq/9.jpg"><div class="file-size-photo">350 KB</div></div><span class="file-comment">el privado</span></div></div></div>
+  <div class="user"><img class="avatar" src="https://i.postimg.cc/Zn4JCCmx/656cce4a6a0e1a8cca7eaee10cdcd3ea.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#ff4d6d;">Lia🔥🔥</span><div class="bubble"><div class="media-container"><img src="https://i.postimg.cc/xTj0QJt0/jen-santorini-0009.jpg"><div class="file-badge-video"><div><svg class="download-arrow-svg" viewBox="0 0 24 24"><path d="M12 16L12 4M12 16L7 11M12 16L17 11M4 18H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> 1:40</div><div style="font-weight:normal;">4 MB</div></div><div class="play-btn-overlay"></div></div><span class="file-comment">esto es para ti</span><div class="reactions"><div class="reaction">🔥 <span>45</span></div><div class="reaction">😈 <span>18</span></div></div></div></div></div>
+  <div class="user"><img class="avatar" src="https://i.postimg.cc/L6r21Cms/Screenshot-2025-08-02-20-48-19-327-com-facebook-katana.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#90e0ef;">Blessed ❤️🍀</span><div class="bubble"><div class="media-container"><img src="https://i.postimg.cc/QdtxQ9T6/IMG-20250913-141613-569.jpg"><div class="file-size-photo">220 KB</div></div><span class="file-comment">😏</span></div></div></div>
+  <div class="user"><img class="avatar" src="https://imagizer.imageshack.com/img922/2158/kM9apu.jpg"><div class="bubble-wrapper"><span class="bubble-name" style="color:#b5838d;">Bruno</span><div class="bubble"><div class="media-container"><img class="bruno-img" src="https://imagizer.imageshack.com/img922/2804/zLcCL0.jpg"><div class="file-badge-video"><div><svg class="download-arrow-svg" viewBox="0 0 24 24"><path d="M12 16L12 4M12 16L7 11M12 16L17 11M4 18H20" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> 50:08</div><div style="font-weight:normal;">800 MB</div></div><div class="play-btn-overlay"></div><button class="bruno-unlock" onclick="window.open('https://downyattainprojects.com/k6dgrqyc5g?key=a8ff3a3445842a223c56722310a7ef82','_blank')">🔒Desbloquear🔒</button></div><span class="file-comment">el video completo</span><div class="reactions" style="margin-top:12px;"><div class="reaction">🔥 <span>154</span></div><div class="reaction">♥️ <span>130</span></div><div class="reaction">💋 <span>109</span></div><div class="reaction">👍 <span>100</span></div><div class="reaction">😈 <span>80</span></div></div></div></div></div>
+  <div class="user"><img class="avatar" src="https://imageshack.com/i/pn40wemoj"><div class="bubble-wrapper"><span class="bubble-name" style="color:#88d8b0;">Dimitri</span><div class="bubble">¡Funciona! Acabo de entrar, gracias por aceptarme</div></div></div>
+  <div class="user"><div class="avatar" style="background:#2a2a32;">N</div><div class="bubble-wrapper"><span class="bubble-name" style="color:#00b4d8;">Nicolás</span><div class="bubble">¡Qué increíble contenido! 😎</div></div></div>
+</div>
+
+<div id="historyMsg">El historial fue eliminado</div>
+
+<div id="taskModalOverlay">
+  <div class="task-container">
+    <div class="task-title">Complete Tasks to Unlock</div>
+    <div class="task-item" onclick="triggerLoading(this, 1, 'https://motorsnag.com/q47hx05r8?key=db8cabb639b2035bd1ba0bc45e43db5a')">
+      <div class="task-status">1</div>
+      <div class="task-content"><h4>Completa y obtén recompensas</h4><p>Complete una encuesta rápida y obtenga una recompensa</p></div>
+      <div class="task-arrow"><i class="fas fa-chevron-right"></i></div>
+    </div>
+    <div class="task-item" onclick="triggerLoading(this, 2, 'https://link.mysophon.io/l/46u4nn')">
+      <div class="task-status">2</div>
+      <div class="task-content"><h4>Vea un vídeo hasta el final</h4><p>Mira este video y suscríbete para continuar</p></div>
+      <div class="task-arrow"><i class="fas fa-chevron-right"></i></div>
+    </div>
+    <div class="task-item" onclick="triggerLoading(this, 3, 'https://kut.lat/erEd')">
+      <div class="task-status">3</div>
+      <div class="task-content"><h4>Haga clic. Conéctate. Disfruta.</h4><p>Mira esta chica</p></div>
+      <div class="task-arrow"><i class="fas fa-chevron-right"></i></div>
+    </div>
+    <div class="progress-section">
+      <div class="progress-header"><span>Progress</span><span id="progressText">0/3</span></div>
+      <div class="progress-track">
+        <div class="progress-segment"><div class="fill" id="fill1"></div></div>
+        <div class="progress-segment"><div class="fill" id="fill2"></div></div>
+        <div class="progress-segment"><div class="fill" id="fill3"></div></div>
+      </div>
+    </div>
+    <button class="btn-unlock"><i class="fas fa-lock"></i> UNLOCK CONTENT</button>
+  </div>
+</div>
+
+<script>
+// ===============================================
+// SISTEMA DE IDIOMAS
+// ===============================================
+const translations = {
+  es: {
+    locked: "CHAT BLOQUEADO",
+    instructions: "Debes compartir el enlace 4 veces para poder acceder al contenido",
+    shared: "Compartido:",
+    shareBtn: "Compartir en Telegram",
+    timer: "Tiempo restante:",
+    history: "El historial fue eliminado"
+  },
+  en: {
+    locked: "CHAT LOCKED",
+    instructions: "You must share the link 4 times to access the content",
+    shared: "Shared:",
+    shareBtn: "Share on Telegram",
+    timer: "Time left:",
+    history: "Chat history was cleared"
+  },
+  pt: {
+    locked: "CHAT BLOQUEADO",
+    instructions: "Você deve compartilhar o link 4 vezes para acessar o conteúdo",
+    shared: "Compartilhado:",
+    shareBtn: "Compartilhar no Telegram",
+    timer: "Tempo restante:",
+    history: "O histórico foi excluído"
+  }
+};
+
+let currentLang = 'es';
+
+function toggleLangMenu() {
+  const menu = document.getElementById('langDropdown');
+  menu.classList.toggle('open');
+}
+
+function setLang(lang) {
+  currentLang = lang;
+  const t = translations[lang];
+  
+  document.querySelector('.lock-text').textContent = t.locked;
+  document.getElementById('instructions').textContent = t.instructions;
+  document.getElementById('counter').innerHTML = t.shared + ' <span id="sharedCount">' + document.getElementById('sharedCount').textContent + '</span>/4';
+  document.getElementById('shareBtn').innerHTML = '<i class="fa fa-share" style="margin-right:6px;"></i> ' + t.shareBtn + ' <i class="fab fa-telegram-plane" style="margin-left:6px;"></i>';
+  document.getElementById('timer').innerHTML = t.timer + ' <span id="timeLeft">' + document.getElementById('timeLeft').textContent + '</span> s';
+  document.getElementById('historyMsg').textContent = t.history;
+  
+  document.getElementById('langDropdown').classList.remove('open');
+}
+
+// ===============================================
+// CONFIGURACIÓN Y VARIABLES
+// ===============================================
+let shared = 0;
+let time = 60;
+let members = 130420;
+let online = 2600;
+let hasCompletedFirstPhase = false;
+let chatFadeTimer = null;
+let canClickShare = true;
+let lockIcon = document.querySelector('.lock-icon svg');
+
+const SHARE_TEXT = "😈𝗘𝘀𝗰𝘂𝗰𝗵𝗮 𝗰𝗼𝗺𝗼 𝗴𝗿𝗶𝘁𝗮𝗻👩🏻‍🎓 🔥 \n🥵 𝘨𝘳𝘪𝘵𝘢𝘯 𝘮𝘶𝘺 𝘳𝘪𝘤𝘰😋 \n⬇️ Nᴏ sᴀʙɪ́ᴀ ϙᴜᴇ sᴇ ᴠᴇɴɪᴀɴ💦 \n⮕ https://kut.lat/XoXA \n⮕ https://kut.lat/erEd \n⮕ https://kut.lat/eEva";
+
+const shareBtn = document.getElementById('shareBtn');
+const joinBtn = document.getElementById('joinBtn');
+const videoBtn = document.getElementById('videoBtn');
+const chatArea = document.getElementById('chatArea');
+const lockScreen = document.getElementById('lockScreen');
+const lockCover = document.getElementById('lockCover');
+const timeDisplay = document.getElementById('timeLeft');
+const shareDisplay = document.getElementById('sharedCount');
+const membersEl = document.getElementById('membersCount');
+const onlineEl = document.getElementById('onlineCount');
+const historyMsg = document.getElementById('historyMsg');
+const taskModal = document.getElementById('taskModalOverlay');
+const langMenuBtn = document.getElementById('langMenuBtn');
+
+// ===============================================
+// BOTÓN COMPARTIR (CON 4 VECES Y ANTI-SPAM)
+// ===============================================
+shareBtn.onclick = function() {
+  if(time <= 0) return;
+  if(!canClickShare) return;
+  
+  canClickShare = false;
+  setTimeout(() => { canClickShare = true; }, 2000);
+
+  shared++;
+  shareDisplay.textContent = shared;
+  window.open(`https://t.me/share/url?url=${encodeURIComponent(SHARE_TEXT)}`, '_blank');
+
+  if (shared >= 4) {
+    clearInterval(timerInterval);
+
+    if(hasCompletedFirstPhase) {
+        lockScreen.style.display = 'none';
+        lockCover.style.display = 'none';
+        taskModal.classList.add('show');
+        return;
+    }
+    hasCompletedFirstPhase = true;
+    lockScreen.style.display = 'none';
+    lockCover.style.display = 'none';
+    chatArea.style.display = 'block';
+    joinBtn.style.display = 'inline-block';
+    videoBtn.classList.add('showing');
+    langMenuBtn.style.display = 'none';
+    document.getElementById('langDropdown').classList.remove('open');
+    animateChat();
+    resetChatTimer();
+  }
+};
+
+// ===============================================
+// CRONÓMETRO (CON CAMBIO DE COLOR ROJO AL LLEGAR A 10s)
+// ===============================================
+const timerInterval = setInterval(() => {
+  if (time <= 0) {
+    clearInterval(timerInterval);
+    document.getElementById('timer').innerHTML = '<span style="color:#ff4b4b;font-weight:bold;">⛔ Tiempo agotado</span>';
+    shareBtn.style.display = 'none';
+    return;
+  }
+  time--;
+  timeDisplay.textContent = time;
+
+  if(time <= 10){
+      document.querySelector('.lock-icon svg').style.fill = (time % 2 === 0) ? 'red' : '#ffcc00';
+      document.querySelector('.lock-text').style.color = (time % 2 === 0) ? 'red' : '#ffff00';
+  } else {
+      document.querySelector('.lock-icon svg').style.fill = '#ffcc00';
+      document.querySelector('.lock-text').style.color = '#ffff00';
+  }
+}, 1000);
+
+// ===============================================
+// ESTADÍSTICAS
+// ===============================================
+setInterval(() => {
+  members += Math.floor(Math.random() * 5) + 1;
+  online += Math.floor(Math.random() * 3);
+  membersEl.innerText = members.toLocaleString();
+  onlineEl.innerText = online.toLocaleString();
+}, 4000);
+
+// ===============================================
+// LÓGICA DE BORRADO Y TEXTO FINAL
+// ===============================================
+function resetChatTimer() {
+    if(chatFadeTimer) clearTimeout(chatFadeTimer);
+    chatFadeTimer = setTimeout(() => {
+        if(chatArea.style.display === 'block' && historyMsg.style.display === 'block') {
+            chatArea.style.display = 'none';
+            joinBtn.style.display = 'none';
+            videoBtn.classList.remove('showing');
+            taskModal.classList.add('show');
+        }
+    }, 10000);
+}
+
+function animateChat() {
+  const users = chatArea.querySelectorAll('.user');
+  users.forEach(u => { u.style.display='none'; u.style.opacity=0; u.style.transform='translateY(10px)'; });
+  let i=0;
+  const interval = setInterval(() => {
+    if(i>=users.length) { clearInterval(interval); 
+      setTimeout(()=>{
+        let msgs = Array.from(chatArea.querySelectorAll('.user'));
+        const eraseInterval = setInterval(()=>{
+          if(msgs.length===0){ 
+            clearInterval(eraseInterval);
+            historyMsg.style.display = 'block'; 
+            resetChatTimer();
+            return;
+          }
+          const idx = Math.floor(Math.random()*msgs.length);
+          const m = msgs.splice(idx,1)[0];
+          m.style.transition = "opacity 0.6s";
+          m.style.opacity = 0;
+          setTimeout(()=>{ if(m.parentNode) m.parentNode.removeChild(m); }, 600);
+        },1000); 
+      },6000);
+      return;
+    }
+    const user = users[i];
+    const bubbleWrapper = user.querySelector('.bubble-wrapper');
+    if(bubbleWrapper){
+      bubbleWrapper.style.display='none';
+      const typing = document.createElement('div');
+      typing.className='typing';
+      typing.textContent='escribiendo...';
+      user.appendChild(typing);
+      user.style.display='flex';
+      user.style.opacity=1;
+      user.style.transform='translateY(0)';
+
+      setTimeout(()=>{
+        bubbleWrapper.style.display='flex';
+        typing.remove();
+        const imgs = bubbleWrapper.querySelectorAll("img");
+        imgs.forEach(img=>{
+          if(!img.classList.contains('bruno-img')){
+            img.classList.remove("spoiler");
+            setTimeout(()=>{ img.classList.add("spoiler"); }, 4000);
+            img.onclick = ()=>{ img.classList.toggle("spoiler"); };
+          }
+        });
+        const brunoImg = bubbleWrapper.querySelector(".bruno-img");
+        const brunoBtn = bubbleWrapper.querySelector(".bruno-unlock");
+        if(brunoImg){
+          brunoImg.classList.remove("spoiler");
+          setTimeout(()=>{ 
+            brunoImg.classList.add("spoiler");
+            brunoBtn.style.display='inline-block';
+          }, 2000);
+        }
+        chatArea.scrollTop = chatArea.scrollHeight;
+      },1000);
+    } else {
+      user.style.display='flex';
+      user.style.opacity=1;
+      user.style.transform='translateY(0)';
+      chatArea.scrollTop = chatArea.scrollHeight;
+    }
+    i++;
+  }, 1200);
+}
+
+// ===============================================
+// MODAL DE TAREAS
+// ===============================================
+let progress = 0;
+function triggerLoading(element, stepNumber, linkUrl) {
+  const statusCircle = element.querySelector('.task-status');
+  if(linkUrl) window.open(linkUrl, '_blank');
+  if (statusCircle.classList.contains('loading')) return;
+  statusCircle.classList.add('loading');
+  statusCircle.innerText = ''; 
+  if (stepNumber === 1 && progress === 0) {
+    setTimeout(() => {
+      progress = 1;
+      document.getElementById('progressText').innerText = '1/3';
+      document.getElementById('fill1').style.width = '100%';
+    }, 500);
+  } 
+  else if (stepNumber === 2 && progress === 1) {
+    setTimeout(() => {
+      progress = 2;
+      document.getElementById('progressText').innerText = '2/3';
+      document.getElementById('fill2').style.width = '100%';
+    }, 500);
+  }
+}
+</script>
+</body>
+</html>
